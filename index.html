@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b2559">
+  <meta name="application-name" content="DukaSmart">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="DukaSmart">
+  <title>DukaSmart</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/duka-smart-icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/duka-smart-icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand-lockup">
+      <img class="brand-logo" src="assets/icons/duka-smart-logo-1024.png" alt="">
+      <div>
+        <h1>DukaSmart</h1>
+        <p class="subtitle">Simple tools for your shop, saved on this device.</p>
+      </div>
+    </div>
+    <div class="language-picker">
+      <label for="languageSelect">Language / Lugha</label>
+      <select id="languageSelect">
+        <option value="en">English</option>
+        <option value="sw">Kiswahili</option>
+      </select>
+    </div>
+    <div class="install-controls">
+      <button type="button" id="installAppBtn" class="small-btn primary" hidden>Install DukaSmart</button>
+      <div id="installHelp" class="install-help" hidden>
+        <p><strong>Install on your phone:</strong> On Android, open the browser menu and choose “Install app” or “Add to Home screen”. On iPhone, open this page in Safari, tap Share, then choose “Add to Home Screen”.</p>
+        <p>If those options are missing, open DukaSmart from an HTTPS web address. Opening the HTML file directly does not support PWA installation.</p>
+      </div>
+    </div>
+    <button type="button" id="navToggle" class="nav-toggle" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">Menu</button>
+  </header>
+
+  <div class="app-layout">
+    <nav id="mainNav" class="nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-section="dashboard" aria-current="page">Dashboard</button>
+      <button class="nav-btn" data-section="inventory">Inventory</button>
+      <button class="nav-btn" data-section="sales">Sales</button>
+      <button class="nav-btn" data-section="profit">Profit</button>
+      <button class="nav-btn" data-section="cashbook">Cashbook</button>
+    </nav>
+
+    <main>
+    <section id="dashboard" class="section active">
+      <h2>Dashboard</h2>
+      <p>Today at a glance. Your information is saved in this browser on this device.</p>
+
+      <div id="dashboardTotals" class="totals-grid dashboard-totals"></div>
+      <p id="dashboardProfitNote" class="info-note" hidden></p>
+
+      <div class="dashboard-low-stock">
+        <h3>Products low in stock</h3>
+        <ul id="dashboardLowStockList" class="record-list" aria-live="polite"></ul>
+        <p id="dashboardLowStockEmpty" class="empty-message">No products are low in stock.</p>
+      </div>
+
+      <div class="backup-card">
+        <h3>Backup and restore</h3>
+        <p>Use this to save a copy of your app data or bring it back later. Your data is stored in this browser on this device.</p>
+
+        <div class="backup-actions">
+          <div class="backup-block">
+            <h4>Download a backup</h4>
+            <p>This saves a copy of your shop data as a file. Keep it somewhere safe.</p>
+            <button type="button" id="downloadBackupBtn" class="small-btn primary">Download Backup</button>
+          </div>
+
+          <div class="backup-block">
+            <h4>Restore from a backup</h4>
+            <p>Choose a backup file you downloaded earlier. <strong>Restoring will replace</strong> the saved business data in this browser with the data from that file.</p>
+            <label for="restoreBackupInput">Choose backup file</label>
+            <input type="file" id="restoreBackupInput" accept=".json,application/json">
+            <div class="form-actions">
+              <button type="button" id="restoreBackupBtn" class="small-btn danger">Restore backup</button>
+            </div>
+          </div>
+        </div>
+
+        <p id="backupStatus" class="info-note" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="tasks" class="section" hidden>
+      <h2>Tasks</h2>
+      <p>Add a task below. You can mark tasks as complete, and your tasks will be saved in this browser.</p>
+      <div class="task-input-row">
+        <label for="taskInput" class="visually-hidden">New task</label>
+        <input type="text" id="taskInput" placeholder="Type a task..." autocomplete="off">
+        <button id="addTaskBtn" type="button">Add task</button>
+      </div>
+      <ul id="taskList" class="task-list" aria-live="polite"></ul>
+      <p id="taskEmpty" class="empty-message">No tasks yet. Add your first task above.</p>
+    </section>
+
+    <section id="inventory" class="section" hidden>
+      <h2>Inventory</h2>
+      <p>Add products you keep in stock. You can search, edit, delete, and set a low-stock alert level. Selling price and cost price are kept separate. Your inventory is saved in this browser on this device.</p>
+
+      <form id="inventoryForm" class="card-form">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="inventoryName">Product name</label>
+            <input type="text" id="inventoryName" required>
+          </div>
+          <div class="form-field">
+            <label for="inventoryQuantity">Quantity in stock</label>
+            <input type="number" id="inventoryQuantity" min="0" step="1" required>
+          </div>
+          <div class="form-field">
+            <label for="inventoryPrice">Selling price per item (TZS)</label>
+            <input type="number" id="inventoryPrice" min="0" step="0.01" required>
+          </div>
+          <div class="form-field">
+            <label for="inventoryCostPrice">Cost price per item (TZS)</label>
+            <input type="number" id="inventoryCostPrice" min="0" step="0.01" required>
+            <small>What this product costs you. This is used to calculate gross profit.</small>
+          </div>
+          <div class="form-field">
+            <label for="inventoryLowStock">Low-stock alert level</label>
+            <input type="number" id="inventoryLowStock" min="0" step="1" value="0" required>
+            <small>Products at or below this number will be flagged.</small>
+          </div>
+          <div class="form-field form-field-wide">
+            <label for="inventoryNotes">Notes (optional)</label>
+            <textarea id="inventoryNotes" rows="2"></textarea>
+          </div>
+        </div>
+        <p class="info-note"><strong>Product cost:</strong> set a reliable cost in Inventory before selling. New sales save this cost. Older sales without a saved cost remain unknown.</p>
+        <div id="inventoryWarning" class="warning-message" hidden></div>
+        <div class="form-actions">
+          <button type="submit" id="inventorySubmitBtn">Add product</button>
+          <button type="button" id="inventoryCancelBtn" class="secondary-btn" hidden>Cancel edit</button>
+        </div>
+      </form>
+
+      <div id="stockPurchasePanel" hidden>
+      <div class="card-form">
+        <h3>Record stock purchase</h3>
+        <p>Adding stock changes Inventory. Only the amount actually paid is recorded as Cashbook money spent. Stock cost affects profit when the items are sold, not when stock is purchased.</p>
+        <p class="info-note">If the current product cost is known, each purchase updates it using the weighted average of current stock and the new purchase. If the old stock cost is unknown, the app leaves cost unknown rather than guessing.</p>
+        <form id="stockPurchaseForm">
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="stockPurchaseProduct">Product</label>
+              <select id="stockPurchaseProduct" required></select>
+            </div>
+            <div class="form-field">
+              <label for="stockPurchaseDate">Purchase date</label>
+              <input type="date" id="stockPurchaseDate" required>
+            </div>
+            <div class="form-field">
+              <label for="stockPurchaseQuantity">Quantity added</label>
+              <input type="number" id="stockPurchaseQuantity" min="1" step="1" required>
+            </div>
+            <div class="form-field">
+              <label for="stockPurchaseUnitCost">Purchase cost per item (TZS)</label>
+              <input type="number" id="stockPurchaseUnitCost" min="0" step="0.01" required>
+            </div>
+            <div class="form-field">
+              <label for="stockPurchaseTotal">Total purchase cost (TZS)</label>
+              <input type="text" id="stockPurchaseTotal" readonly value="TZS 0.00">
+            </div>
+            <div class="form-field">
+              <label for="stockPurchasePaidNow">Amount actually paid now (TZS)</label>
+              <input type="number" id="stockPurchasePaidNow" min="0" step="0.01" value="0" required>
+              <small>Leave 0 if you have not paid yet. You can record later payments on the purchase record.</small>
+            </div>
+            <div class="form-field">
+              <label for="stockPurchasePaymentMethod">Payment method</label>
+              <select id="stockPurchasePaymentMethod">
+                <option value="cash">Cash</option>
+                <option value="mobile money">Mobile money</option>
+                <option value="card">Card</option>
+                <option value="bank">Bank</option>
+              </select>
+            </div>
+          </div>
+          <div id="stockPurchaseWarning" class="warning-message" hidden></div>
+          <div class="form-actions">
+            <button type="submit">Record stock purchase</button>
+          </div>
+        </form>
+      </div>
+      <h3>Stock purchase history</h3>
+      <ul id="stockPurchaseList" class="record-list" aria-live="polite"></ul>
+      <p id="stockPurchaseEmpty" class="empty-message">No stock purchases recorded yet.</p>
+      </div>
+
+      <div class="search-row">
+        <label for="inventorySearch">Search products</label>
+        <input type="text" id="inventorySearch" placeholder="Search by name or notes...">
+      </div>
+
+      <div id="inventorySummary" class="info-note"></div>
+      <ul id="inventoryList" class="record-list" aria-live="polite"></ul>
+      <p id="inventoryEmpty" class="empty-message">No products yet. Add your first product above.</p>
+    </section>
+
+    <section id="sales" class="section" hidden>
+      <h2>Sales</h2>
+      <p>Record fully paid sales to keep a history and update your inventory. Sales and inventory are saved in this browser on this device.</p>
+
+      <form id="salesForm" class="card-form">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="saleDate">Date</label>
+            <input type="date" id="saleDate" required>
+          </div>
+          <div class="form-field">
+            <label for="saleProduct">Product</label>
+            <select id="saleProduct" required></select>
+          </div>
+          <div class="form-field">
+            <label for="saleQuantity">Quantity sold</label>
+            <input type="number" id="saleQuantity" min="1" step="1" required>
+          </div>
+          <div class="form-field">
+            <label for="salePrice">Selling price per item (TZS)</label>
+            <input type="number" id="salePrice" min="0" step="0.01" required>
+          </div>
+          <div class="form-field">
+            <label for="saleTotal">Sale total (TZS, calculated automatically)</label>
+            <input type="text" id="saleTotal" readonly value="TZS 0.00">
+          </div>
+          <div class="form-field">
+            <label for="salePaymentAmount">Amount paid (TZS)</label>
+            <input type="number" id="salePaymentAmount" min="0" step="0.01" value="0" required readonly>
+            <small>Only fully paid sales can be recorded.</small>
+          </div>
+          <div class="form-field" hidden>
+            <label for="salePaymentDate">Payment date</label>
+            <input type="date" id="salePaymentDate">
+          </div>
+          <div class="form-field">
+            <label for="salePaymentMethod">Payment method</label>
+            <select id="salePaymentMethod" required>
+              <option value="cash">Cash</option>
+              <option value="mobile money">Mobile money</option>
+              <option value="card">Card</option>
+              <option value="bank">Bank</option>
+            </select>
+          </div>
+        </div>
+        <p id="saleStockInfo" class="info-note"></p>
+        <div id="saleWarning" class="warning-message" hidden></div>
+        <div class="form-actions">
+          <button type="submit" id="recordSaleBtn">Record sale</button>
+        </div>
+      </form>
+
+      <h3>Sales history</h3>
+      <div class="filter-grid">
+        <div class="form-field">
+          <label for="salesFilterProduct">Filter by product</label>
+          <input type="text" id="salesFilterProduct" placeholder="Type a product name...">
+        </div>
+        <div class="form-field">
+          <label for="salesFilterDate">Filter by date</label>
+          <input type="date" id="salesFilterDate">
+        </div>
+      </div>
+
+      <ul id="salesList" class="record-list" aria-live="polite"></ul>
+      <p id="salesEmpty" class="empty-message">No sales recorded yet.</p>
+    </section>
+
+    <section id="profit" class="section" hidden>
+      <h2>Profit</h2>
+      <p class="info-note">Estimated profit = sales revenue − product cost − shop expenses. Cashbook balance is separate from profit.</p>
+      <p class="info-note">Each sale saves its selling and cost prices, so later price changes do not change past profit.</p>
+
+      <div class="filter-grid">
+        <div class="form-field">
+          <label for="profitFromDate">From date</label>
+          <input type="date" id="profitFromDate">
+        </div>
+        <div class="form-field">
+          <label for="profitToDate">To date</label>
+          <input type="date" id="profitToDate">
+        </div>
+      </div>
+
+      <div id="profitTotals" class="totals-grid"></div>
+      <p id="profitCashPosition" class="info-note"></p>
+    </section>
+
+    <section id="cashbook" class="section" hidden>
+      <h2>Cashbook</h2>
+      <p>Sales are added as money received automatically. Add shop expenses here. Do not enter a sale again as a manual cashbook entry.</p>
+      <p class="info-note">Your cashbook balance is money on hand. It is not the same as profit.</p>
+
+      <div class="card-form">
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="cashbookOpeningBalance">Opening balance (TZS, optional)</label>
+            <input type="number" id="cashbookOpeningBalance" step="0.01" placeholder="0.00">
+            <small>The amount you already had before these entries.</small>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="button" id="saveOpeningBalanceBtn">Save opening balance</button>
+        </div>
+      </div>
+
+      <form id="cashbookForm" class="card-form">
+        <h3 id="cashbookFormTitle">Add cashbook entry</h3>
+        <div class="form-grid">
+          <input type="hidden" id="cashbookType" value="out">
+          <div class="form-field">
+            <label for="cashbookDate">Date</label>
+            <input type="date" id="cashbookDate" required>
+          </div>
+          <div class="form-field">
+            <label for="cashbookDescription">Description</label>
+            <input type="text" id="cashbookDescription" required>
+          </div>
+          <div class="form-field">
+            <label for="cashbookCategory">Category</label>
+            <input type="text" id="cashbookCategory" required placeholder="e.g. Rent, Transport, Electricity">
+          </div>
+          <div class="form-field">
+            <label for="cashbookAmount">Amount (TZS)</label>
+            <input type="number" id="cashbookAmount" min="0.01" step="0.01" required>
+          </div>
+          <div class="form-field" hidden>
+            <label for="cashbookProfitTreatment">How to count this outflow</label>
+            <select id="cashbookProfitTreatment">
+              <option value="operating">Shop operating expense (subtract from profit)</option>
+              <option value="stock">Stock purchase (Cashbook only)</option>
+              <option value="other">Other / not a profit expense</option>
+              <option value="unclassified">Needs classification</option>
+            </select>
+            <small>Past outflows without a saved category need to be classified before they affect profit.</small>
+          </div>
+          <div class="form-field">
+            <label for="cashbookPaymentMethod">Payment method</label>
+            <select id="cashbookPaymentMethod" required>
+              <option value="cash">Cash</option>
+              <option value="mobile money">Mobile money</option>
+              <option value="card">Card</option>
+              <option value="bank">Bank</option>
+            </select>
+          </div>
+        </div>
+        <div id="cashbookWarning" class="warning-message" hidden></div>
+        <div class="form-actions">
+          <button type="submit" id="cashbookSubmitBtn">Add entry</button>
+          <button type="button" id="cashbookCancelEditBtn" class="secondary-btn" hidden>Cancel edit</button>
+        </div>
+      </form>
+
+      <h3>Entries</h3>
+      <div class="filter-grid">
+        <div class="form-field">
+          <label for="cashbookSearch">Search</label>
+          <input type="text" id="cashbookSearch" placeholder="Search description or category...">
+        </div>
+        <div class="form-field">
+          <label for="cashbookFromDate">From date</label>
+          <input type="date" id="cashbookFromDate">
+        </div>
+        <div class="form-field">
+          <label for="cashbookToDate">To date</label>
+          <input type="date" id="cashbookToDate">
+        </div>
+        <div class="form-field">
+          <label for="cashbookFilterCategory">Filter by category</label>
+          <input type="text" id="cashbookFilterCategory" placeholder="Category...">
+        </div>
+        <div class="form-field">
+          <label for="cashbookFilterPayment">Filter by payment method</label>
+          <select id="cashbookFilterPayment">
+            <option value="">All</option>
+            <option value="cash">Cash</option>
+            <option value="mobile money">Mobile money</option>
+            <option value="card">Card</option>
+            <option value="bank">Bank</option>
+            <option value="not specified">Not specified (from sale/refund)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="cashbookTotals" class="totals-grid"></div>
+      <p id="cashbookBalanceInfo" class="info-note"></p>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Category</th>
+              <th>Payment method</th>
+              <th>Money in (TZS)</th>
+              <th>Money out (TZS)</th>
+              <th>Running balance (TZS)</th>
+              <th>Source</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="cashbookTableBody"></tbody>
+        </table>
+      </div>
+      <p id="cashbookEmpty" class="empty-message">No cashbook entries yet.</p>
+    </section>
+
+    <section id="contacts" class="section" hidden>
+      <h2>Contacts</h2>
+      <p class="placeholder">This section will be added later. Here you will be able to save customer contact details.</p>
+    </section>
+
+    <section id="notes" class="section" hidden>
+      <h2>Notes</h2>
+      <p class="placeholder">This section will be added later. Here you will be able to write and save business notes.</p>
+    </section>
+
+    <section id="drafts" class="section" hidden>
+      <h2>Drafts</h2>
+      <p class="placeholder">This section will be added later. Here you will be able to write and save message drafts.</p>
+    </section>
+
+    <section id="money" class="section" hidden>
+      <h2>Money</h2>
+      <p class="placeholder">This section will be added later. Here you will be able to track basic income and expenses.</p>
+    </section>
+
+    <section id="ai-help" class="section" hidden>
+      <h2>AI Help</h2>
+      <p class="placeholder">This section will be added later. Real AI is not connected yet. In the future, this is where you could ask business questions and get help.</p>
+    </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
